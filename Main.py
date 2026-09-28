@@ -13,6 +13,7 @@ import Graphics.Texture_load as textures
 import spells
 import Button as Buttons
 import Settings_Menu as settings
+import Stack
 import file_reader
 import on_screen_elements as all_objects
 import Enemy
@@ -70,6 +71,8 @@ stream = None
 stream_open = [True]
 
 menu_state = "Main"
+stack = Stack.Stack()
+stack.push("Main Menu")
 all_buttons = []
 main_menu_buttons = []
 start_button = Buttons.Button(screenX, screenY, texture_dict["play_button"], display, 0.5, 4 / 7, 0.1, 0.1, None)
@@ -108,6 +111,7 @@ run = True
 ############################################################ MAIN PROGRAM LOOP STARTS HERE ############################################################
 while run: #creates an indefinite loop to keep the game running
     display.fill((0, 0, 0)) #fills the screen with black
+    frame, depth = Raycast.RayCast(Player, frame, world_map, pixels_per_degree, vertical_res, half_vertical_res, horizontal_res, depth, fov, texture_dict, texture_index_mappings, file_reader) #calls the raycast subroutine
     for event in pygame.event.get():
       if event.type == QUIT:
          run = False #if the cross button is pressed, the window closes - allows exit of the program
@@ -122,15 +126,7 @@ while run: #creates an indefinite loop to keep the game running
          tutorial_text_font = pygame.font.SysFont(None, int(screenX * 0.05)) #resizes font for tutorial text
       if event.type == KEYDOWN: #if any key is activly being pressed
          if pygame.key.get_pressed()[pygame.K_ESCAPE]: #if the escape key is pressed
-            match game_state:
-             case "Play": #if current game state is playing
-              game_state = "Main Menu" #moves to main menud state
-              menu_state = "Main" #sets menu state to main
-            match menu_state:
-             case "settings": #if current menu state is in settings
-               menu_state = "Main" #move to main menu state
-             case "microphone_select": #if menu states is in microphone settings
-               menu_state = "settings" #moves to settings menu state
+            stack.pop()
          elif pygame.key.get_pressed()[pygame.K_f]:
             on_screen_objects.append(spells.Invis_Projectile(10, 0.05, Player.xPos, Player.yPos, spells.get_ray_angle(horizontal_res, pixels_per_degree, Player.rotation, screenX, fov), texture_dict["Invis_texture"], "projectile", 0.5, 10, spells.ground_cactus, texture_dict["cactus"], 0.5))
          elif pygame.key.get_pressed()[pygame.K_g]:
@@ -139,50 +135,50 @@ while run: #creates an indefinite loop to keep the game running
            on_screen_objects.append(spells.Fireball(20, 0.1, Player.xPos, Player.yPos, spells.get_ray_angle(horizontal_res, pixels_per_degree, Player.rotation, screenX, fov), texture_dict["Fireball"], "projectile", 1))
          elif pygame.key.get_pressed()[pygame.K_1]:
            on_screen_objects.append(Enemy.enemy(5, 100, 0.01, 0.5, 2, 2, texture_dict["Happy_guy"], 1, 0.1, enemy_list))
-    match game_state:
+    match stack.peek():
      case "Main Menu": #if the game is currently in main menu state
-        if stream_open[0] == True: #checks if stream is open
+          if stream_open[0] == True: #checks if stream is open
            stream_open[0] = False #closes the stream
-        frame, depth = Raycast.RayCast(Player, frame, world_map, pixels_per_degree, vertical_res, half_vertical_res, horizontal_res, depth, fov, texture_dict, texture_index_mappings, file_reader) #calls the raycast subroutine
-        Player.rotation += 0.001 #adds a little bit to player rotation, so the screen slowely rotates
-        display.blit(pygame.transform.scale(pygame.surfarray.make_surface(frame), (screenX, screenY)), (0, 0)) #draws the values stored in frame to the screen 
-        match menu_state:
-         case "Main": #if the menu state is main
+          Player.rotation += 0.001 #adds a little bit to player rotation, so the screen slowely rotates
+          display.blit(pygame.transform.scale(pygame.surfarray.make_surface(frame), (screenX, screenY)), (0, 0)) #draws the values stored in frame to the screen 
           display.blit(pygame.transform.scale(start_text, (screenX * 0.5, screenX * 0.125)), (screenX * 0.25, screenY * 0.125)) #draws the start text to the screen
           for button in main_menu_buttons:
              button.draw_to_screen() #draws all main menu buttons to screen
           if start_button.check_pressed(): #checks if the start button got pressed
-             game_state = "Play" #sets game state to play
+             stack.push("Play") #sets game state to play
              on_screen_objects = initialise_variable(Player, on_screen_objects)
              world_map = file_reader.extract_map(1)
           elif main_settings_button.check_pressed(): #if the settings button got pressed
-             menu_state = "settings" #sets the menu state to settings
+             stack.push("settings") #sets the menu state to settings
              return_button.last_press = time.monotonic() #sets the returns button last press time so it doesnt accidently get pressed when clicking on settings
           elif Tutorial_button.check_pressed():
-             game_state = "Tutorial" #sets game state to play
+             stack.push("Tutorial") #sets game state to play
              on_screen_objects = initialise_variable(Player, on_screen_objects)
              world_map = file_reader.extract_map(0)
              tutorial_stage = 0
              next_x = 3
              current_jump = 1
-         case "settings": #if the menu state is in settings
+     case "settings": #if the menu state is in settings
+           Player.rotation -= 0.001 #adds a little bit to player rotation, so the screen slowely rotates
+           display.blit(pygame.transform.scale(pygame.surfarray.make_surface(frame), (screenX, screenY)), (0, 0)) #draws the values stored in frame to the screen 
            for buttons in settings_buttons:
               buttons.draw_to_screen() #draws all the settings button to the screen
            if mic_options_button.check_pressed(): #if the mic options button got pressed
-              menu_state = "microphone_select" #sets menu state to microphone select
+              stack.push("microphone_select") #sets menu state to microphone select
               return_button.last_press = time.monotonic() #sets the returns button last press time so it doesnt accidently get pressed
               current_mics, mic_dict = settings.find_mic_options(screenX, screenY, display, texture_dict) #finds all currently available microphones
            elif return_button.check_pressed(): #if the return button got pressed
-              menu_state = "Main" #sets menu state to main
+              stack.pop() #sets menu state to main
               main_settings_button.last_press = time.monotonic() #sets the returns button last press time so it doesnt accidently get pressed when clicking on return
-         case "microphone_select": #if menu state is in microphone select
+     case "microphone_select": #if menu state is in microphone select
+           Player.rotation += 0.001 #adds a little bit to player rotation, so the screen slowely rotates
+           display.blit(pygame.transform.scale(pygame.surfarray.make_surface(frame), (screenX, screenY)), (0, 0)) #draws the values stored in frame to the screen 
            mic_preference = settings.display_mic_options(current_mics, mic_dict, mic_preference, texture_dict) #draws all the current mic options to the screen
            return_button.draw_to_screen() #draws return button
            if return_button.check_pressed(): #if the return button got pressed
-              menu_state = "settings" #sets menu state to settings
+              stack.pop() #sets menu state to settings
      case "Play":
        audio_queue, stream = check_stream(mic_preference, audio_queue, stream, stream_open)
-       frame, depth = Raycast.RayCast(Player, frame, world_map, pixels_per_degree, vertical_res, half_vertical_res, horizontal_res, depth, fov, texture_dict, texture_index_mappings, file_reader) #calls the raycast subroutine
        Player.Movement(world_map, pygame.key.get_pressed()) #calls the movement subroutine
        note, humming, recent_notes, current_melody, melody_lock, audio_start_time, last_singing_time, singing = audio.transform_sample(audio_queue, recent_notes, current_melody, melody_lock, note, humming, audio_start_time, last_singing_time, singing)
        note_text = note_display_font.render(f"current note: {note}, {humming}", True, (0, 0, 0))

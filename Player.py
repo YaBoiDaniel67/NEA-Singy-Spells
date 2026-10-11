@@ -60,6 +60,6 @@ class Player():
       self.health = max(0, self.health)
 
     def display_health(self, display, screenX, screenY):
-      pygame.draw.rect(display, (0, 0, 0), pygame.Rect(0.05 * screenX, 0.15 * screenY, 0.4 * screenX, 0.05 * screenX))
+      pygame.draw.rect(display, (0, 0, 0), pygame.Rect(0.05 * screenX, 0.85 * screenY, 0.4 * screenX, 0.05 * screenX))
       single_health_percent = (0.4 * screenX) / self.max_health
-      pygame.draw.rect(display, (0, 255, 0), pygame.Rect(0.05 * screenX, 0.15 * screenY, single_health_percent * self.health, 0.05 * screenX))
+      pygame.draw.rect(display, (0, 255, 0), pygame.Rect(0.05 * screenX, 0.85 * screenY, single_health_percent * self.health, 0.05 * screenX))

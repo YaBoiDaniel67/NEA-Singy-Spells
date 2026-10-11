@@ -25,9 +25,6 @@ class enemy:
             self.current_animation_index = (self.current_animation_index + 1) % len(self.animation_list)
             self.texture = self.animation_list[self.current_animation_index]
 
-    def special(self, on_screen_objects):
-        return
-
     def attack(self, player):
         if np.sqrt((self.x - player.xPos) ** 2 + (self.y - player.yPos) ** 2) < 0.5:
             if time.monotonic() > self.last_attack_time + self.attack_rate:

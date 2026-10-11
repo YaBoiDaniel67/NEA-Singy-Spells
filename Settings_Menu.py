@@ -13,7 +13,7 @@ def find_mic_options(screenX, screenY, display, texture_dict):
             mic_dict.append({current_device.get("name"): i}) #creates a dict linking this mic name and the index where this mic can be accessed
     current_mics = []
     for i in range(len(mic_list)): #for all the mics found
-        current_mics.append(Buttons.Button(screenX, screenY, texture_dict["menu_button_background"], display, 0.5, 0.07 + (0.1 * i), 0.3, 0.05, mic_list[i])) #creates a button of this mic, increasing in y value as the for loop increases
+        current_mics.append(Buttons.Button(screenX, screenY, texture_dict["menu_button_background"], display, 0.5, 0.07 + (0.1 * i), 0.3, 0.05, mic_list[i], None)) #creates a button of this mic, increasing in y value as the for loop increases
     audio.terminate() #terminates this instance of pyaduio
     return current_mics, mic_dict
 

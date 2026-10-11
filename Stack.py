@@ -3,7 +3,10 @@ class Stack():
         self.stack = []
 
     def push(self, data):
-        self.stack.append(data)
+        if data == "":
+          self.pop()
+        else:
+            self.stack.append(data)
 
     def pop(self):
         if self.stack:

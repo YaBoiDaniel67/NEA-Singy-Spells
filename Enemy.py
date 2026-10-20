@@ -1,15 +1,22 @@
 import time
 import numpy as np
+import random
+import pygame
+
+health_bar_surface = pygame.Surface((100, 100))
 
 class enemy:
-    def __init__(self, damage, health, speed, size, x, y, animation_list, attack_rate, animation_rate, enemy_list):
+    def __init__(self, damage, health, speed, size, x, y, animation_list, attack_rate, animation_rate, enemy_list, enemies_killed):
         self.damage = damage
         self.health = health
+        self.max_health = health
         self.speed = speed
         self.size = size
         self.type = "enemy"
         self.x = x
         self.y= y
+        self.on_screen_x, self.on_screen_x = -5, -5
+        self.distance = 0
         self.animation_list = animation_list
         self.current_animation_index = 0
         self.last_animation_update = time.monotonic()
@@ -17,13 +24,19 @@ class enemy:
         self.last_attack_time = time.monotonic()
         self.attack_rate = attack_rate
         self.texture = self.animation_list[self.current_animation_index]
+        health_bar_surface = pygame.Surface((self.texture.shape[0], self.animation_list[self.current_animation_index].shape[1] // 2))
+        pygame.draw.rect(health_bar_surface, (255, 0, 0), pygame.Rect(0, 0, self.texture.shape[0], self.animation_list[self.current_animation_index].shape[1] / 2))
+        single_health_percent = self.texture.shape[0] / self.max_health
+        pygame.draw.rect(health_bar_surface, (int(255 * (self.max_health / (150 + 2 * enemies_killed))), 255, 0), pygame.Rect(0, 0, single_health_percent * self.health, self.animation_list[self.current_animation_index].shape[1] / 2))
+        self.health_bar_array = pygame.surfarray.array3d(health_bar_surface)
+        self.texture = np.hstack((self.health_bar_array, self.animation_list[self.current_animation_index]))
         enemy_list.append(self)
 
     def update_animation(self):
         if time.monotonic() - self.animation_rate > self.last_animation_update:
             self.last_animation_update = time.monotonic()
             self.current_animation_index = (self.current_animation_index + 1) % len(self.animation_list)
-            self.texture = self.animation_list[self.current_animation_index]
+            self.texture = np.hstack((self.health_bar_array, self.animation_list[self.current_animation_index]))
 
     def attack(self, player):
         if np.sqrt((self.x - player.xPos) ** 2 + (self.y - player.yPos) ** 2) < 0.5:
@@ -31,12 +44,18 @@ class enemy:
                 self.last_attack_time = time.monotonic()
                 player.take_damage(self.damage)
 
-    def take_damage(self, damage, enemy_list, on_screen_objects):
+    def take_damage(self, damage, enemy_list, on_screen_objects, enemies_killed):
         self.health -= damage
+        health_bar_surface = pygame.Surface((self.texture.shape[0], self.animation_list[self.current_animation_index].shape[1] // 2))
+        pygame.draw.rect(health_bar_surface, (255, 0, 0), pygame.Rect(0, 0, self.texture.shape[0], self.animation_list[self.current_animation_index].shape[1] / 2))
+        single_health_percent = self.texture.shape[0] / self.max_health
+        pygame.draw.rect(health_bar_surface, (int(255 * (self.max_health / (150 + 2 * enemies_killed[0]))), 255, 0), pygame.Rect(0, 0, single_health_percent * self.health, self.animation_list[self.current_animation_index].shape[1] / 2))
+        self.health_bar_array = pygame.surfarray.array3d(health_bar_surface)
+        self.texture = np.hstack((self.health_bar_array, self.animation_list[self.current_animation_index]))
         if self.health <= 0:
             enemy_list.remove(self)
             on_screen_objects.remove(self)
-
+            enemies_killed[0] += 1
 
     def move(self, player, world_map):
         player_distance = np.sqrt((self.x - player.xPos) ** 2 + (self.y - player.yPos) ** 2)
@@ -80,6 +99,20 @@ class enemy:
                 side_dist_y += tile_dist_y #goes to next horizontal boundary
                 mapY += step_y #moves 1 tile up or down
                 side = 1 #remebers last step was in y
-        if clear_path and np.sqrt((self.x - player.xPos) ** 2 + (self.y - player.yPos) ** 2) > 0.5:
+        self.distance = np.sqrt((self.x - player.xPos) ** 2 + (self.y - player.yPos) ** 2)
+        if clear_path and self.distance > 0.5:
             self.x += ((player.xPos - self.x) / player_distance) * self.speed
             self.y += ((player.yPos - self.y) / player_distance) * self.speed
+
+def manage_enemy_count(enemy_list, enemies_killed, object_list, world_map, texture_dict):
+    probability_of_spawn = np.exp(-2 * len(enemy_list))
+    if random.random() <= probability_of_spawn:
+        damage = 5 + enemies_killed + random.randint(-3, 6)
+        health = 100 + enemies_killed + random.randint(-50, 50 + enemies_killed)
+        speed = 0.01 + (0.0001 * enemies_killed) + random.uniform(-0.0099, 0.01)
+        size = random.uniform(0.1, 0.8)
+        x, y = random.randint(1, len(world_map) - 2) + 0.5, random.randint(1, len(world_map[0]) - 2) + 0.5
+        animation_list = texture_dict["Happy_guy"]
+        attack_rate = 1 + random.randint(0, 2)
+        animation_rate = size / 5
+        object_list.append(enemy(damage, health, speed, size, x, y, animation_list, attack_rate, animation_rate, enemy_list, enemies_killed))

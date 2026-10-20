@@ -28,14 +28,16 @@ class Spell():
      self.spell_type = type
      self.size = size
      self.spawn_time = time.monotonic()
+     self.no_hit_list = []
 
   def special(self, on_screen_objects):
      return
 
-  def detect_hit(self, enemy_list, on_screen_objects):
+  def detect_hit(self, enemy_list, on_screen_objects, enemies_killed):
      for i in range(len(enemy_list)):
-        if np.sqrt((self.x - enemy_list[i].x) ** 2 + (self.y - enemy_list[i].y) ** 2) < self.size / 2 + enemy_list[i].size / 2:
-           enemy_list[i].take_damage(self.damage, enemy_list, on_screen_objects)
+        if np.sqrt((self.x - enemy_list[i].x) ** 2 + (self.y - enemy_list[i].y) ** 2) < self.size / 2 + enemy_list[i].size / 2 and enemy_list[i] not in self.no_hit_list:
+           self.no_hit_list.append(enemy_list[i])
+           enemy_list[i].take_damage(self.damage, enemy_list, on_screen_objects, enemies_killed)
            break
 
 class Star(Spell):
@@ -81,9 +83,9 @@ def find_spell(horizontal_res, pixels_per_degree, player, texture_dict, screenX,
           if spell["melody_ID"] in potential_melody: #if that spell is the one the player sang
              match spell_name: #case statement to match the spell name to its spell
                    case "Fireball":
-                     on_screen_objects.append(Spell(20, 0.1, player.xPos, player.yPos, get_ray_angle(horizontal_res, pixels_per_degree, player.rotation, screenX, fov), texture_dict["Fireball"], "projectile", 1)) #adds an instance of the fireball class to var.spells
+                     on_screen_objects.append(Spell(75, 0.1, player.xPos, player.yPos, get_ray_angle(horizontal_res, pixels_per_degree, player.rotation, screenX, fov), texture_dict["Fireball"], "projectile", 1)) #adds an instance of the fireball class to var.spells
                    case "Star":
-                     on_screen_objects.append(Star(10, 0.05, player.xPos, player.yPos, get_ray_angle(horizontal_res, pixels_per_degree, player.rotation, screenX, fov), texture_dict["Star"], "projectile", 0.5, False)) #adds an instance of the Star class to var.spells
+                     on_screen_objects.append(Star(50, 0.05, player.xPos, player.yPos, get_ray_angle(horizontal_res, pixels_per_degree, player.rotation, screenX, fov), texture_dict["Star"], "projectile", 0.5, False)) #adds an instance of the Star class to var.spells
                    case "Ground_cacti":
                      on_screen_objects.append(Invis_Projectile(10, 0.05, player.xPos, player.yPos, get_ray_angle(horizontal_res, pixels_per_degree, player.rotation, screenX, fov), texture_dict["Invis_texture"], "projectile", 0.5, 10, ground_cactus, texture_dict["cactus"], 0.5))
              potential_melody.pop() #removes the value from var.potential_melody

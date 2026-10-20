@@ -28,7 +28,7 @@ def sort_object_list(playerX, playerY, on_screen_objects): #a merge sort
    
                
 
-def draw_on_screen(frame, current_object, world_map, xPos, yPos, player_rotation, pixels_per_degree, vertical_res, half_vertical_res, horizontal_res, depth, active_spells, fov, player):
+def draw_on_screen(frame, current_object, world_map, xPos, yPos, player_rotation, pixels_per_degree, vertical_res, half_vertical_res, horizontal_res, depth, active_spells, fov, player, screenX, screenY, display, enemies_killed):
    match current_object.type:
      case "Spell":
       current_object.special(active_spells)

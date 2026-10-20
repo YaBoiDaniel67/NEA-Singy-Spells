@@ -23,6 +23,7 @@ screenX, screenY = 320, 180 #initial window size
 display = pygame.display.set_mode((screenX, screenY), pygame.RESIZABLE)
 game_state = "Main Menu"
 Player = player.Player()
+enemies_killed = [0]
 
 horizontal_res = 120 #horizontal resolution
 vertical_res = 200 #vertical resolution
@@ -97,14 +98,16 @@ all_buttons.append(mic_options_button)
 
 start_text = Main_Menu_Title_font.render("Singy Spells", True, (0, 0, 0))
 
-def initialise_variable(player, on_screen_objects, return_button, settings_button):
+def initialise_variable(player, on_screen_objects, return_button, settings_button, enemies_killed, enemy_list):
   player.xPos, player.yPos, player.health, on_screen_objects = 2, 2, 100, [] #initalises variable for gameplay
   return_button.last_press = time.monotonic()
   settings_button.last_press = time.monotonic()
   tutorial_stage = 0
   next_x = 3
   current_jump = 1
-  return on_screen_objects, tutorial_stage, next_x, current_jump
+  enemies_killed = [0]
+  enemy_list = []
+  return on_screen_objects, tutorial_stage, next_x, current_jump, enemies_killed, enemy_list
 
 def check_stream(mic_preference, audio_queue, stream, stream_open):
    if stream_open[0] == False: #if the stream is closed
@@ -143,9 +146,9 @@ while run: #creates an indefinite loop to keep the game running
          elif pygame.key.get_pressed()[pygame.K_f]:
             on_screen_objects.append(spells.Invis_Projectile(10, 0.05, Player.xPos, Player.yPos, spells.get_ray_angle(horizontal_res, pixels_per_degree, Player.rotation, screenX, fov), texture_dict["Invis_texture"], "projectile", 0.5, 10, spells.ground_cactus, texture_dict["cactus"], 0.5))
          elif pygame.key.get_pressed()[pygame.K_g]:
-           on_screen_objects.append(spells.Star(10, 0.05, Player.xPos, Player.yPos, spells.get_ray_angle(horizontal_res, pixels_per_degree, Player.rotation, screenX, fov), texture_dict["Star"], "projectile", 0.5, False))
+           on_screen_objects.append(spells.Star(50, 0.05, Player.xPos, Player.yPos, spells.get_ray_angle(horizontal_res, pixels_per_degree, Player.rotation, screenX, fov), texture_dict["Star"], "projectile", 0.5, False))
          elif pygame.key.get_pressed()[pygame.K_h]:
-           on_screen_objects.append(spells.Spell(20, 0.1, Player.xPos, Player.yPos, spells.get_ray_angle(horizontal_res, pixels_per_degree, Player.rotation, screenX, fov), texture_dict["Fireball"], "projectile", 1))
+           on_screen_objects.append(spells.Spell(75, 0.1, Player.xPos, Player.yPos, spells.get_ray_angle(horizontal_res, pixels_per_degree, Player.rotation, screenX, fov), texture_dict["Fireball"], "projectile", 1))
          elif pygame.key.get_pressed()[pygame.K_1]:
            on_screen_objects.append(Enemy.enemy(5, 100, 0.01, 0.5, 2, 2, texture_dict["Happy_guy"], 1, 0.1, enemy_list))
     match stack.peek():
@@ -159,7 +162,7 @@ while run: #creates an indefinite loop to keep the game running
              button.draw_to_screen() #draws all main menu buttons to screen
              if button.check_pressed():
                 stack.push(button.next_screen)
-                on_screen_objects, tutorial_stage, next_x, current_jump = initialise_variable(player, on_screen_objects, return_button, main_settings_button)
+                on_screen_objects, tutorial_stage, next_x, current_jump, enemies_killed, enemy_list = initialise_variable(Player, on_screen_objects, return_button, main_settings_button, enemies_killed, enemy_list)
      case "settings": #if the menu state is in settings
            Player.rotation -= 0.001 #adds a little bit to player rotation, so the screen slowely rotates
            display.blit(pygame.transform.scale(pygame.surfarray.make_surface(frame), (screenX, screenY)), (0, 0)) #draws the values stored in frame to the screen 
@@ -167,7 +170,7 @@ while run: #creates an indefinite loop to keep the game running
               button.draw_to_screen() #draws all the settings button to the screen
               if button.check_pressed():
                 stack.push(button.next_screen)
-                on_screen_objects, tutorial_stage, next_x, current_jump = initialise_variable(player, on_screen_objects, return_button, main_settings_button)
+                on_screen_objects, tutorial_stage, next_x, current_jump, enemies_killed, enemy_list = initialise_variable(Player, on_screen_objects, return_button, main_settings_button, enemies_killed, enemy_list)
      case "microphone_select": #if menu state is in microphone select
            if options_found == False:
               current_mics, mic_dict = settings.find_mic_options(screenX, screenY, display, texture_dict) #finds all currently available microphones
@@ -183,15 +186,16 @@ while run: #creates an indefinite loop to keep the game running
        world_map, map_num = check_map(map_num, 1, world_map)
        audio_queue, stream = check_stream(mic_preference, audio_queue, stream, stream_open)
        Player.Movement(world_map, pygame.key.get_pressed()) #calls the movement subroutine
+       Enemy.manage_enemy_count(enemy_list, enemies_killed[0], on_screen_objects, world_map, texture_dict)
        note, humming, recent_notes, current_melody, melody_lock, audio_start_time, last_singing_time, singing = audio.transform_sample(audio_queue, recent_notes, current_melody, melody_lock, note, humming, audio_start_time, last_singing_time, singing)
-       note_text = note_display_font.render(f"current note: {note}, {humming}", True, (0, 0, 0))
+       note_text = note_display_font.render(f"current note: {note}, {humming}, {enemies_killed[0]}", True, (0, 0, 0))
        current_melody, note_start_time, candidate_note, new_note_start_time, prev_frame_note  = melody.determine_melody(note, recent_notes, current_melody, note_start_time, candidate_note, new_note_start_time, prev_frame_note)
        current_melody, melody_lock, potential_melody, last_melody_check = melody.check_melody(current_melody, melody_lock, potential_melody, last_melody_check)
        on_screen_objects, potential_melody = spells.find_spell(horizontal_res, pixels_per_degree, Player, texture_dict, screenX, potential_melody, on_screen_objects, fov)
        for current_object in on_screen_objects:
-         frame, on_screen_objects, world_map = all_objects.draw_on_screen(frame, current_object, world_map, Player.xPos, Player.yPos, Player.rotation, pixels_per_degree, vertical_res, half_vertical_res, horizontal_res, depth, on_screen_objects, fov, Player)
+         frame, on_screen_objects, world_map = all_objects.draw_on_screen(frame, current_object, world_map, Player.xPos, Player.yPos, Player.rotation, pixels_per_degree, vertical_res, half_vertical_res, horizontal_res, depth, on_screen_objects, fov, Player, screenX, screenY, display, enemies_killed)
          if current_object.type == "Spell":
-           current_object.detect_hit(enemy_list, on_screen_objects)
+           current_object.detect_hit(enemy_list, on_screen_objects, enemies_killed)
        on_screen_objects = all_objects.sort_object_list(Player.xPos, Player.yPos, on_screen_objects)
        display.blit(pygame.transform.scale(pygame.surfarray.make_surface(frame), (screenX, screenY)), (0, 0)) #draws the values stored in frame to the screen
        display.blit(note_text, (screenX * 0.05, screenY * 0.05)) #draws the current note text to screen
@@ -211,9 +215,9 @@ while run: #creates an indefinite loop to keep the game running
        current_melody, melody_lock, potential_melody, last_melody_check = melody.check_melody(current_melody, melody_lock, potential_melody, last_melody_check)
        on_screen_objects, potential_melody = spells.find_spell(horizontal_res, pixels_per_degree, Player, texture_dict, screenX, potential_melody, on_screen_objects, fov)
        for current_object in on_screen_objects:
-         frame, on_screen_objects, world_map = all_objects.draw_on_screen(frame, current_object, world_map, Player.xPos, Player.yPos, Player.rotation, pixels_per_degree, vertical_res, half_vertical_res, horizontal_res, depth, on_screen_objects, fov, Player)
+         frame, on_screen_objects, world_map = all_objects.draw_on_screen(frame, current_object, world_map, Player.xPos, Player.yPos, Player.rotation, pixels_per_degree, vertical_res, half_vertical_res, horizontal_res, depth, on_screen_objects, fov, Player, screenX, screenY, display, enemies_killed)
          if current_object.type == "Spell":
-           current_object.detect_hit(enemy_list, on_screen_objects)
+           current_object.detect_hit(enemy_list, on_screen_objects, enemies_killed)
        on_screen_objects = all_objects.sort_object_list(Player.xPos, Player.yPos, on_screen_objects)
        display.blit(pygame.transform.scale(pygame.surfarray.make_surface(frame), (screenX, screenY)), (0, 0)) #draws the values stored in frame to the screen
        display.blit(note_text, (screenX * 0.05, screenY * 0.05)) #draws the current note text to screen

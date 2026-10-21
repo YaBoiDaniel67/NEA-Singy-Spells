@@ -34,11 +34,12 @@ depth = np.zeros(horizontal_res) #creates an array of zeros the length of horizo
 map_num = 1
 world_map = file_reader.extract_map(map_num)
 texture_index_mappings = ["", "wall", "wall_target"]
-tutorial_text = ["Placeholder Text", "Hey gang aint this fun", "tutorial time", "woopdeedoo"]
+tutorial_text = ["Placeholder Text can go off-screen", "Hey gang aint this fun", "tutorial time", "woopdeedoo"]
 jump_list = [1, 2, 3, 100]
 
 pygame.font.init()
-note_display_font = pygame.font.SysFont(None, int(screenX * 0.05)) #initialises fonts. None gives default pygame fonta
+font_list = []
+note_display_font = pygame.font.SysFont(None, int(screenX * 0.05)) #initialises fonts. None gives default pygame font
 Main_Menu_Title_font = pygame.font.SysFont(None, int(screenX * 0.5))
 tutorial_text_font = pygame.font.SysFont(None, int(screenX * 0.05))
 
@@ -73,7 +74,6 @@ stream = None
 stream_open = [True]
 options_found = False
 
-menu_state = "Main"
 stack = Stack.Stack()
 stack.push("Main Menu")
 all_buttons = []
@@ -97,6 +97,7 @@ settings_buttons.append(mic_options_button)
 all_buttons.append(mic_options_button)
 
 start_text = Main_Menu_Title_font.render("Singy Spells", True, (0, 0, 0))
+death_text = Main_Menu_Title_font.render("You Died", True, (255, 0, 0))
 
 def initialise_variable(player, on_screen_objects, return_button, settings_button, enemies_killed, enemy_list):
   player.xPos, player.yPos, player.health, on_screen_objects = 2, 2, 100, [] #initalises variable for gameplay
@@ -127,7 +128,7 @@ run = True
 ############################################################ MAIN PROGRAM LOOP STARTS HERE ############################################################
 while run: #creates an indefinite loop to keep the game running
     display.fill((0, 0, 0)) #fills the screen with black
-    frame, depth = Raycast.RayCast(Player, frame, world_map, pixels_per_degree, vertical_res, half_vertical_res, horizontal_res, depth, fov, texture_dict, texture_index_mappings, file_reader) #calls the raycast subroutine
+    frame, depth = Raycast.RayCast(Player, frame, world_map, pixels_per_degree, vertical_res, half_vertical_res, horizontal_res, depth, fov, texture_dict, texture_index_mappings) #calls the raycast subroutine
     for event in pygame.event.get():
       if event.type == QUIT:
          run = False #if the cross button is pressed, the window closes - allows exit of the program
@@ -149,8 +150,6 @@ while run: #creates an indefinite loop to keep the game running
            on_screen_objects.append(spells.Star(50, 0.05, Player.xPos, Player.yPos, spells.get_ray_angle(horizontal_res, pixels_per_degree, Player.rotation, screenX, fov), texture_dict["Star"], "projectile", 0.5, False))
          elif pygame.key.get_pressed()[pygame.K_h]:
            on_screen_objects.append(spells.Spell(75, 0.1, Player.xPos, Player.yPos, spells.get_ray_angle(horizontal_res, pixels_per_degree, Player.rotation, screenX, fov), texture_dict["Fireball"], "projectile", 1))
-         elif pygame.key.get_pressed()[pygame.K_1]:
-           on_screen_objects.append(Enemy.enemy(5, 100, 0.01, 0.5, 2, 2, texture_dict["Happy_guy"], 1, 0.1, enemy_list))
     match stack.peek():
      case "Main Menu": #if the game is currently in main menu state
           if stream_open[0] == True: #checks if stream is open
@@ -188,7 +187,8 @@ while run: #creates an indefinite loop to keep the game running
        Player.Movement(world_map, pygame.key.get_pressed()) #calls the movement subroutine
        Enemy.manage_enemy_count(enemy_list, enemies_killed[0], on_screen_objects, world_map, texture_dict)
        note, humming, recent_notes, current_melody, melody_lock, audio_start_time, last_singing_time, singing = audio.transform_sample(audio_queue, recent_notes, current_melody, melody_lock, note, humming, audio_start_time, last_singing_time, singing)
-       note_text = note_display_font.render(f"current note: {note}, {humming}, {enemies_killed[0]}", True, (0, 0, 0))
+       note_text = note_display_font.render(f"current note: {note}, {humming}", True, (0, 0, 0))
+       stats_text = note_display_font.render(f"enemies killed: {enemies_killed[0]}", True, (0, 0, 0))
        current_melody, note_start_time, candidate_note, new_note_start_time, prev_frame_note  = melody.determine_melody(note, recent_notes, current_melody, note_start_time, candidate_note, new_note_start_time, prev_frame_note)
        current_melody, melody_lock, potential_melody, last_melody_check = melody.check_melody(current_melody, melody_lock, potential_melody, last_melody_check)
        on_screen_objects, potential_melody = spells.find_spell(horizontal_res, pixels_per_degree, Player, texture_dict, screenX, potential_melody, on_screen_objects, fov)
@@ -199,7 +199,11 @@ while run: #creates an indefinite loop to keep the game running
        on_screen_objects = all_objects.sort_object_list(Player.xPos, Player.yPos, on_screen_objects)
        display.blit(pygame.transform.scale(pygame.surfarray.make_surface(frame), (screenX, screenY)), (0, 0)) #draws the values stored in frame to the screen
        display.blit(note_text, (screenX * 0.05, screenY * 0.05)) #draws the current note text to screen
+       display.blit(stats_text, (screenX * 0.05, screenY * 0.125))
        Player.display_health(display, screenX, screenY) #draws the player health bar to the screen
+       if Player.health == 0:
+          stack.pop()
+          stack.push("death_screen")
      case "Tutorial":
        world_map, map_num = check_map(map_num, 0, world_map)
        audio_queue, stream = check_stream(mic_preference, audio_queue, stream, stream_open)
@@ -223,5 +227,11 @@ while run: #creates an indefinite loop to keep the game running
        display.blit(note_text, (screenX * 0.05, screenY * 0.05)) #draws the current note text to screen
        display.blit(current_tutorial_stage_text, (screenX * 0.7, screenY * 0.05)) #draws the tutorial text to the screen
        Player.display_health(display, screenX, screenY) #draws the health bar to the screen
+     case "death_screen":
+          Player.Movement(world_map, pygame.key.get_pressed())
+          display.blit(pygame.transform.scale(pygame.surfarray.make_surface(0.2 * frame), (screenX, screenY)), (0, 0)) #draws the values stored in frame to the screen
+          display.blit(pygame.transform.scale(death_text, (screenX * 0.5, screenX * 0.125)), (screenX * 0.25, screenY * 0.125)) #draws the start text to the screen
+          stats_text = note_display_font.render(f"Enemies Killed: {enemies_killed[0]}", True, (255, 255, 255))
+          display.blit(pygame.transform.scale(stats_text, (screenX * 0.25, screenX * 0.0625)), (screenX * 0.375, screenY * 0.5))
     pygame.display.update() #updates the display
     clock.tick(80) #caps FPS at 80

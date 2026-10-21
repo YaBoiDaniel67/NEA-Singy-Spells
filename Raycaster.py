@@ -1,6 +1,6 @@
 import numpy as np
 
-def RayCast(player, frame, world_map, pixels_per_degree, vertical_res, half_vertical_res, horizontal_res, depth, fov, texture_dict, texture_index_mapping, file_reader):
+def RayCast(player, frame, world_map, pixels_per_degree, vertical_res, half_vertical_res, horizontal_res, depth, fov, texture_dict, texture_index_mapping):
     sky = texture_dict["sky"]
     floor = texture_dict["floor"]
     for i in range(horizontal_res): #loops through the amount of pixels horizontally across the screen

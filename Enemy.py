@@ -36,7 +36,8 @@ class enemy:
         if time.monotonic() - self.animation_rate > self.last_animation_update:
             self.last_animation_update = time.monotonic()
             self.current_animation_index = (self.current_animation_index + 1) % len(self.animation_list)
-            self.texture = np.hstack((self.health_bar_array, self.animation_list[self.current_animation_index]))
+            health_bar_height = self.animation_list[self.current_animation_index].shape[1] // 2
+            self.texture[:, health_bar_height:] = self.animation_list[self.current_animation_index]
 
     def attack(self, player):
         if np.sqrt((self.x - player.xPos) ** 2 + (self.y - player.yPos) ** 2) < 0.5:
@@ -51,7 +52,8 @@ class enemy:
         single_health_percent = self.texture.shape[0] / self.max_health
         pygame.draw.rect(health_bar_surface, (int(255 * (self.max_health / (150 + 2 * enemies_killed[0]))), 255, 0), pygame.Rect(0, 0, single_health_percent * self.health, self.animation_list[self.current_animation_index].shape[1] / 2))
         self.health_bar_array = pygame.surfarray.array3d(health_bar_surface)
-        self.texture = np.hstack((self.health_bar_array, self.animation_list[self.current_animation_index]))
+        health_bar_height = self.animation_list[self.current_animation_index].shape[1] // 2
+        self.texture[:, :health_bar_height] = self.health_bar_array
         if self.health <= 0:
             enemy_list.remove(self)
             on_screen_objects.remove(self)
@@ -107,7 +109,7 @@ class enemy:
 def manage_enemy_count(enemy_list, enemies_killed, object_list, world_map, texture_dict):
     probability_of_spawn = np.exp(-2 * len(enemy_list))
     if random.random() <= probability_of_spawn:
-        damage = 5 + enemies_killed + random.randint(-3, 6)
+        damage = 5 + random.randint(-3, 6 + enemies_killed)
         health = 100 + enemies_killed + random.randint(-50, 50 + enemies_killed)
         speed = 0.01 + (0.0001 * enemies_killed) + random.uniform(-0.0099, 0.01)
         size = random.uniform(0.1, 0.8)

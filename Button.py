@@ -5,6 +5,7 @@ class Button():
    def __init__(self, screenX, screenY, surface, blit_surface, x_ratio, y_ratio, width_ratio, height_ratio, text, next_screen):
       self.x = x_ratio * screenX #calculates how far along the screen this button is
       self.y = y_ratio * screenY #calculates how far along the screen this button is
+      self.pure_x, self.pure_y = self.x, self.y
       self.width, self.height = width_ratio * screenX, height_ratio * screenX #calculates the width and height of this button
       self.pure_width, self.pure_height = self.width, self.height
       self.surface = surface

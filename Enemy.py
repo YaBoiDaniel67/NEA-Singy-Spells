@@ -11,11 +11,11 @@ class enemy:
         self.health = health
         self.max_health = health
         self.speed = speed
+        self.pure_speed = speed
         self.size = size
         self.type = "enemy"
         self.x = x
         self.y= y
-        self.on_screen_x, self.on_screen_x = -5, -5
         self.distance = 0
         self.animation_list = animation_list
         self.current_animation_index = 0

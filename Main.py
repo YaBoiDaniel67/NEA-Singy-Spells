@@ -122,7 +122,7 @@ def check_map(map_num, desired_num, world_map, player, desired_coords):
    if map_num != desired_num:
       map_num = desired_num
       world_map = file_reader.extract_map(map_num)
-      player.x, player.y = desired_coords[0], desired_coords[1]
+      player.xPos, player.yPos = desired_coords[0], desired_coords[1]
    return world_map, map_num
 
 run = True
@@ -195,14 +195,14 @@ while run: #creates an indefinite loop to keep the game running
        audio_queue, stream = check_stream(mic_preference, audio_queue, stream, stream_open)
        Player.Movement(world_map, pygame.key.get_pressed()) #calls the movement subroutine
        Enemy.manage_enemy_count(enemy_list, enemies_killed[0], on_screen_objects, world_map, texture_dict)
-       note, humming, recent_notes, current_melody, melody_lock, audio_start_time, last_singing_time, singing = audio.transform_sample(audio_queue, recent_notes, current_melody, melody_lock, note, humming, audio_start_time, last_singing_time, singing)
+       note, humming, recent_notes, current_melody, melody_lock, last_singing_time, singing, last_melody_check = audio.transform_sample(audio_queue, recent_notes, current_melody, melody_lock, note, humming, last_singing_time, singing, last_melody_check)
        note_text = note_display_font.render(f"current note: {note}, {humming}", True, (0, 0, 0))
        stats_text = note_display_font.render(f"enemies killed: {enemies_killed[0]}", True, (0, 0, 0))
        current_melody, note_start_time, candidate_note, new_note_start_time, prev_frame_note  = melody.determine_melody(note, recent_notes, current_melody, note_start_time, candidate_note, new_note_start_time, prev_frame_note)
-       current_melody, melody_lock, potential_melody, last_melody_check = melody.check_melody(current_melody, melody_lock, potential_melody, last_melody_check)
+       current_melody, last_melody_check, potential_melody = melody.check_melody(current_melody, last_melody_check, potential_melody)
        on_screen_objects, potential_melody = spells.find_spell(horizontal_res, pixels_per_degree, Player, texture_dict, screenX, potential_melody, on_screen_objects, fov)
        for current_object in on_screen_objects:
-         frame, on_screen_objects, world_map = all_objects.draw_on_screen(frame, current_object, world_map, Player.xPos, Player.yPos, Player.rotation, pixels_per_degree, vertical_res, half_vertical_res, horizontal_res, depth, on_screen_objects, fov, Player, screenX, screenY, display, enemies_killed)
+         frame, on_screen_objects, world_map = all_objects.draw_on_screen(frame, current_object, world_map, Player.xPos, Player.yPos, Player.rotation, pixels_per_degree, vertical_res, half_vertical_res, horizontal_res, depth, on_screen_objects, fov, Player)
          if current_object.type == "Spell":
            current_object.detect_hit(enemy_list, on_screen_objects, enemies_killed)
        on_screen_objects = all_objects.sort_object_list(Player.xPos, Player.yPos, on_screen_objects)
@@ -222,15 +222,17 @@ while run: #creates an indefinite loop to keep the game running
          tutorial_stage += 1
          if tutorial_stage == 3:
              on_screen_objects.append(Enemy.enemy(10, 150, 0.005, 1, 10, 10, texture_dict["Happy_guy"], 1, 0.2, enemy_list, enemies_killed[0]))
+       if enemies_killed[0] == 1:
+         tutorial_stage = 4
        Player.Movement(world_map, pygame.key.get_pressed()) #calls the movement subroutine
-       note, humming, recent_notes, current_melody, melody_lock, audio_start_time, last_singing_time, singing = audio.transform_sample(audio_queue, recent_notes, current_melody, melody_lock, note, humming, audio_start_time, last_singing_time, singing)
+       note, humming, recent_notes, current_melody, melody_lock, last_singing_time, singing, last_melody_check = audio.transform_sample(audio_queue, recent_notes, current_melody, melody_lock, note, humming, last_singing_time, singing, last_melody_check)
        note_text = note_display_font.render(f"current note: {note}", True, (0, 0, 0))
        current_tutorial_stage_text = tutorial_text_font.render(tutorial_text[tutorial_stage], True, (0, 0, 0))
        current_melody, note_start_time, candidate_note, new_note_start_time, prev_frame_note  = melody.determine_melody(note, recent_notes, current_melody, note_start_time, candidate_note, new_note_start_time, prev_frame_note)
-       current_melody, melody_lock, potential_melody, last_melody_check = melody.check_melody(current_melody, melody_lock, potential_melody, last_melody_check)
+       current_melody, last_melody_check, potential_melody = melody.check_melody(current_melody, last_melody_check, potential_melody)
        on_screen_objects, potential_melody = spells.find_spell(horizontal_res, pixels_per_degree, Player, texture_dict, screenX, potential_melody, on_screen_objects, fov)
        for current_object in on_screen_objects:
-         frame, on_screen_objects, world_map = all_objects.draw_on_screen(frame, current_object, world_map, Player.xPos, Player.yPos, Player.rotation, pixels_per_degree, vertical_res, half_vertical_res, horizontal_res, depth, on_screen_objects, fov, Player, screenX, screenY, display, enemies_killed)
+         frame, on_screen_objects, world_map = all_objects.draw_on_screen(frame, current_object, world_map, Player.xPos, Player.yPos, Player.rotation, pixels_per_degree, vertical_res, half_vertical_res, horizontal_res, depth, on_screen_objects, fov, Player)
          if current_object.type == "Spell":
            current_object.detect_hit(enemy_list, on_screen_objects, enemies_killed)
        on_screen_objects = all_objects.sort_object_list(Player.xPos, Player.yPos, on_screen_objects)
@@ -238,13 +240,11 @@ while run: #creates an indefinite loop to keep the game running
        display.blit(note_text, (screenX * 0.05, screenY * 0.05)) #draws the current note text to screen
        display.blit(current_tutorial_stage_text, (screenX * 0.35, screenY * 0.05)) #draws the tutorial text to the screen
        Player.display_health(display, screenX, screenY) #draws the health bar to the screen
-       if enemies_killed[0] == 1:
-          tutorial_stage = 4
      case "death_screen":
           Player.Movement(world_map, pygame.key.get_pressed())
           display.blit(pygame.transform.scale(pygame.surfarray.make_surface(0.2 * frame), (screenX, screenY)), (0, 0)) #draws the values stored in frame to the screen
           display.blit(pygame.transform.scale(death_text, (screenX * 0.5, screenX * 0.125)), (screenX * 0.25, screenY * 0.125)) #draws the start text to the screen
-          stats_text = note_display_font.render(f"Enemies Killed: {enemies_killed[0]}", True, (255, 255, 255))
-          display.blit(pygame.transform.scale(stats_text, (screenX * 0.25, screenX * 0.0625)), (screenX * 0.375, screenY * 0.5))
+          stats_text = note_display_font.render(f"Enemies Killed: {enemies_killed[0]}", True, (255, 255, 255)) #renders the 'stats text', which has the enemy kill count on it
+          display.blit(pygame.transform.scale(stats_text, (screenX * 0.25, screenX * 0.0625)), (screenX * 0.375, screenY * 0.5)) #draws stats text to the screnn
     pygame.display.update() #updates the display
-    clock.tick(80) #caps FPS at 80
+    clock.tick(120) #caps FPS at 80

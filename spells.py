@@ -73,9 +73,6 @@ class ground_cactus(Spell):
       self.lifespan = lifespan
       self.spawn_time = time.monotonic()
 
-   def special(self, on_screen_objects):
-      return
-
 
 def find_spell(horizontal_res, pixels_per_degree, player, texture_dict, screenX, potential_melody, on_screen_objects, fov):
     if len(potential_melody) > 0: #if the player has sung a melody
@@ -87,6 +84,6 @@ def find_spell(horizontal_res, pixels_per_degree, player, texture_dict, screenX,
                    case "Star":
                      on_screen_objects.append(Star(50, 0.05, player.xPos, player.yPos, get_ray_angle(horizontal_res, pixels_per_degree, player.rotation, screenX, fov), texture_dict["Star"], "projectile", 0.5, False)) #adds an instance of the Star class to var.spells
                    case "Ground_cacti":
-                     on_screen_objects.append(Invis_Projectile(10, 0.05, player.xPos, player.yPos, get_ray_angle(horizontal_res, pixels_per_degree, player.rotation, screenX, fov), texture_dict["Invis_texture"], "projectile", 0.5, 10, ground_cactus, texture_dict["cactus"], 0.5))
+                     on_screen_objects.append(Invis_Projectile(10, 0.05, player.xPos, player.yPos, get_ray_angle(horizontal_res, pixels_per_degree, player.rotation, screenX, fov), texture_dict["Invis_texture"], "projectile", 0.5, 30, ground_cactus, texture_dict["cactus"], 0.5))
              potential_melody.pop() #removes the value from var.potential_melody
     return on_screen_objects, potential_melody

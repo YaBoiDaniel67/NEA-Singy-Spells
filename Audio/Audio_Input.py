@@ -23,7 +23,7 @@ def collect_sample(audio_queue, stream, stream_open):
   data = stream.read(4096) #reads 4096 samples from the stream
   audio_queue.put(data) #puts these samples in a queue
 
-def transform_sample(input_queue, recent_notes, current_melody, melody_lock, note, humming, audio_start_time, last_singing_time, singing):
+def transform_sample(input_queue, recent_notes, current_melody, melody_lock, note, humming, last_singing_time, singing, run_check_melody):
  if not input_queue.empty(): #if the queue has sounds samples in it
   sample = input_queue.get() #get the set of samples and remove it from the queue
   sample = np.frombuffer(sample, dtype = np.int16) #converts the sample form binary numbers into decimal
@@ -48,7 +48,6 @@ def transform_sample(input_queue, recent_notes, current_melody, melody_lock, not
       humming = Audio.Hum_Detector.detect_hum(valid_sample_frequency, valid_sample_magnitude, main_freq) #calls the detect hum subroutine to check whether the sample was hummed
       note = note_names[MIDI_note % 12] #finds the note in letter notation
       recent_notes.append([MIDI_note, main_freq]) #adds the numerical note to the recent note list
-      audio_start_time = time.monotonic() #sets audio start time
       if len(recent_notes) > 25:
         recent_notes.pop(0) #if the recent notes list is getting too long, remove the oldest item
   else:
@@ -56,10 +55,11 @@ def transform_sample(input_queue, recent_notes, current_melody, melody_lock, not
     humming = False #sets humming to false
     if singing == True: #if the user has jsut stopped singing
       last_singing_time = time.monotonic() #gets the time and stores it #figures out time the singing stopped
+      run_check_melody = True
       singing = False #sets singing to False so this block doesnt run again until more singing has been detected
-    if time.monotonic() - last_singing_time > 0.1: #if no singing has been detected for a bit
+    if time.monotonic() - last_singing_time > 0.3: #if no singing has been detected for a bit
       current_melody = np.array([], dtype = object) #clears current_melody
       melody_lock = False #turns of melody_lock
     if len(recent_notes) > 0: #if recent_notes has stuff in it
       recent_notes.pop(0) #remvoes the oldest item in recent_notes
- return note, humming, recent_notes, current_melody, melody_lock, audio_start_time, last_singing_time, singing
+ return note, humming, recent_notes, current_melody, melody_lock, last_singing_time, singing, run_check_melody

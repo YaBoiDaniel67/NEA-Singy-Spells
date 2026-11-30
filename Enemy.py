@@ -111,7 +111,7 @@ def manage_enemy_count(enemy_list, enemies_killed, object_list, world_map, textu
     if random.random() <= probability_of_spawn:
         damage = 5 + random.randint(-3, 6 + enemies_killed)
         health = 100 + enemies_killed + random.randint(-50, 50 + enemies_killed)
-        speed = 0.01 + (0.0001 * enemies_killed) + random.uniform(-0.0099, 0.01)
+        speed = 0.01 + random.uniform(-0.0099, 0.01 + (0.0001 * enemies_killed))
         size = random.uniform(0.1, 0.8)
         x, y = random.randint(1, len(world_map) - 2) + 0.5, random.randint(1, len(world_map[0]) - 2) + 0.5
         animation_list = texture_dict["Happy_guy"]

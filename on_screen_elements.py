@@ -28,7 +28,7 @@ def sort_object_list(playerX, playerY, on_screen_objects): #a merge sort
    
                
 
-def draw_on_screen(frame, current_object, world_map, xPos, yPos, player_rotation, pixels_per_degree, vertical_res, half_vertical_res, horizontal_res, depth, active_spells, fov, player, screenX, screenY, display, enemies_killed):
+def draw_on_screen(frame, current_object, world_map, xPos, yPos, player_rotation, pixels_per_degree, vertical_res, half_vertical_res, horizontal_res, depth, active_spells, fov, player):
    match current_object.type:
      case "Spell":
       current_object.special(active_spells)
@@ -36,7 +36,7 @@ def draw_on_screen(frame, current_object, world_map, xPos, yPos, player_rotation
        case "projectile":
         current_object.x += np.cos(current_object.ray_angle) * current_object.speed #updates objects x position
         current_object.y += np.sin(current_object.ray_angle) * current_object.speed #updates objects y position
-        current_map_index =  world_map[max(0, min(int(current_object.x), len(world_map) - 1))][max(0, min(int(current_object.y), len(world_map[0]) - 1))]
+        current_map_index =  world_map[max(0, min(int(current_object.x), len(world_map) - 1))][max(0, min(int(current_object.y), len(world_map[0]) - 1))] #finds which tile on the map the pbject is currently in
         if current_map_index != 0: #if the object if touching a wall
           match current_map_index:
              case 1:
@@ -48,11 +48,9 @@ def draw_on_screen(frame, current_object, world_map, xPos, yPos, player_rotation
         no_rotation_angle = (no_rotation_angle + np.pi) % (2 * np.pi) - np.pi #shifts the angle between -pi and pi
         screen_column = int((np.rad2deg(no_rotation_angle) + fov/2) * pixels_per_degree) #calculates the column where the sprite centre should appear
         if 0 - current_object.texture.shape[0] < screen_column - (current_object.texture.shape[0] / 2) < horizontal_res: #if its on-screen
-          distance = np.sqrt((current_object.x - xPos) ** 2 + (current_object.y - yPos)** 2) #calculates the distance of the projectile from the player
+          distance = np.sqrt((current_object.x - xPos) ** 2 + (current_object.y - yPos) ** 2) #calculates the distance of the projectile from the player
           height = int((vertical_res / (distance * np.cos(no_rotation_angle) + 1e-6)) * current_object.size) #calculates the height of the sprite on screen
-          min(height, vertical_res)
           width = int((horizontal_res / (distance * np.cos(no_rotation_angle) + 1e-6)) * current_object.size) #gets the width of the sprite on screen
-          min(width, horizontal_res)
           top, bottom = max(0, half_vertical_res - height // 2), min(vertical_res, half_vertical_res + height // 2) #determines the top and bottom rows of the sprite in relations to the screen
           left, right = screen_column - width // 2, screen_column + width // 2 #determiens the left and right columns of the sprite in relation to the screen
           row = np.arange(top, bottom) #creates a numpy array containing all vertical rows to be drawn
@@ -74,7 +72,7 @@ def draw_on_screen(frame, current_object, world_map, xPos, yPos, player_rotation
          no_rotation_angle = angle_to_object_from_player - player_rotation #changes the angle so it is relative to where the player is facing
          no_rotation_angle = (no_rotation_angle + np.pi) % (2 * np.pi) - np.pi #shifts the angle between -pi and pi
          screen_column = int((np.rad2deg(no_rotation_angle) + fov/2) * pixels_per_degree) #calculates the column where the sprite centre should appear
-         distance = np.sqrt((current_object.x - xPos) ** 2 + (current_object.y - yPos)** 2) #calculates the distance of the object from the player
+         distance = np.sqrt((current_object.x - xPos) ** 2 + (current_object.y - yPos) ** 2) #calculates the distance of the object from the player
          height = int((vertical_res / (distance * np.cos(no_rotation_angle) + 1e-6)) * current_object.size) #calculates the height of the sprite on screen
          height = min(height, int(vertical_res * current_object.size)) #clamps the height so it doesnt include of-screen bits
          width = int((horizontal_res / (distance * np.cos(no_rotation_angle) + 1e-6)) * current_object.size) #gets the width

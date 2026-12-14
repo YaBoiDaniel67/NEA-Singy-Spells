@@ -56,8 +56,9 @@ class Player():
       #checks whether the player has moved, and adjusts value acoordingly so they move in game space
 
     def take_damage(self, damage):
-      self.health -= damage
-      self.health = max(0, self.health)
+      health = self.health
+      health -= damage
+      self.health = max(0, health)
 
     def display_health(self, display, screenX, screenY):
       pygame.draw.rect(display, (0, 0, 0), pygame.Rect(0.05 * screenX, 0.85 * screenY, 0.4 * screenX, 0.05 * screenX))

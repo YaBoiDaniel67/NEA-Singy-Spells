@@ -78,7 +78,7 @@ def draw_on_screen(frame, current_object, world_map, xPos, yPos, player_rotation
          width = int((horizontal_res / (distance * np.cos(no_rotation_angle) + 1e-6)) * current_object.size) #gets the width
          width = min(width, int(horizontal_res * current_object.size)) #clamps the width so it doesnt include off-screen bits
          if -width < screen_column < horizontal_res + width: #if its on-screen
-          drop = min(int(vertical_res / (2 * distance * np.cos(no_rotation_angle))), half_vertical_res)
+          drop = min(int(vertical_res / (2 * distance * np.cos(no_rotation_angle))), half_vertical_res) #determines how far down from half_vertical_res the bottom of the sprite is
           bottom = half_vertical_res + drop #determines the top and bottom rows of the sprite in relations to the screen
           top = half_vertical_res - height + drop
           left, right = screen_column - width // 2, screen_column + width // 2 #determiens the left and right columns of the sprite in relation to the screen

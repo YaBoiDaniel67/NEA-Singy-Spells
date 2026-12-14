@@ -40,7 +40,7 @@ class enemy:
             self.texture[:, health_bar_height:] = self.animation_list[self.current_animation_index]
 
     def attack(self, player):
-        if np.sqrt((self.x - player.xPos) ** 2 + (self.y - player.yPos) ** 2) < 0.5:
+        if np.sqrt((self.x - player.xPos) ** 2 + (self.y - player.yPos) ** 2) <= 0.5:
             if time.monotonic() > self.last_attack_time + self.attack_rate:
                 self.last_attack_time = time.monotonic()
                 player.take_damage(self.damage)

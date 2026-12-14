@@ -56,7 +56,6 @@ audio_queue = []
 recent_notes = [] #what notes have been seen recently
 current_melody = np.array([], dtype = object) #what melody is the player currently singing
 potential_melody = [] #what melodies the algorithm has detected the player singing
-melody_lock = False #whether this current singing has already detected a melody
 audio_start_time = 0
 last_melody_check = 0
 note_start_time = 0
@@ -195,7 +194,7 @@ while run: #creates an indefinite loop to keep the game running
        audio_queue, stream = check_stream(mic_preference, audio_queue, stream, stream_open)
        Player.Movement(world_map, pygame.key.get_pressed()) #calls the movement subroutine
        Enemy.manage_enemy_count(enemy_list, enemies_killed[0], on_screen_objects, world_map, texture_dict)
-       note, humming, recent_notes, current_melody, melody_lock, last_singing_time, singing, last_melody_check = audio.transform_sample(audio_queue, recent_notes, current_melody, melody_lock, note, humming, last_singing_time, singing, last_melody_check)
+       note, humming, recent_notes, current_melody, last_singing_time, singing, last_melody_check = audio.transform_sample(audio_queue, recent_notes, current_melody, note, humming, last_singing_time, singing, last_melody_check)
        note_text = note_display_font.render(f"current note: {note}, {humming}", True, (0, 0, 0))
        stats_text = note_display_font.render(f"enemies killed: {enemies_killed[0]}", True, (0, 0, 0))
        current_melody, note_start_time, candidate_note, new_note_start_time, prev_frame_note  = melody.determine_melody(note, recent_notes, current_melody, note_start_time, candidate_note, new_note_start_time, prev_frame_note)
@@ -225,7 +224,7 @@ while run: #creates an indefinite loop to keep the game running
        if enemies_killed[0] == 1:
          tutorial_stage = 4
        Player.Movement(world_map, pygame.key.get_pressed()) #calls the movement subroutine
-       note, humming, recent_notes, current_melody, melody_lock, last_singing_time, singing, last_melody_check = audio.transform_sample(audio_queue, recent_notes, current_melody, melody_lock, note, humming, last_singing_time, singing, last_melody_check)
+       note, humming, recent_notes, current_melody, last_singing_time, singing, last_melody_check = audio.transform_sample(audio_queue, recent_notes, current_melody, note, humming, last_singing_time, singing, last_melody_check)
        note_text = note_display_font.render(f"current note: {note}", True, (0, 0, 0))
        current_tutorial_stage_text = tutorial_text_font.render(tutorial_text[tutorial_stage], True, (0, 0, 0))
        current_melody, note_start_time, candidate_note, new_note_start_time, prev_frame_note  = melody.determine_melody(note, recent_notes, current_melody, note_start_time, candidate_note, new_note_start_time, prev_frame_note)

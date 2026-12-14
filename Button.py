@@ -30,7 +30,7 @@ class Button():
    def check_pressed(self):
       pressed = False #sets pressed to false
       mouseX, mouseY = pygame.mouse.get_pos() #gets the x and y mouse positions
-      if self.x - self.width / 2 <= mouseX <= self.x - self.width / 2 + self.width and self.y - self.height / 2 <= mouseY <= self.y - self.height / 2 + self.height: #if the x and y are both witihn the button texture
+      if self.x - self.width / 2 <= mouseX <= self.x + self.width / 2 and self.y - self.height / 2 <= mouseY <= self.y + self.height / 2: #if the x and y are both witihn the button texture
         if self.width == self.pure_width:
            self.width *= 1.1
            self.height *= 1.1
